@@ -144,7 +144,7 @@
             <div class="relative z-10 pt-6 mt-4 border-t flex flex-col sm:flex-row items-center justify-between text-[11px] gap-2"
                  style="border-color: var(--border); color: var(--text-muted);">
                 <span>Joy Jeffrey Auto Supply</span>
-                <span>Team HotwWheels</span>
+                <span>Team HotWheels</span>
             </div>
         </div>
     </div>

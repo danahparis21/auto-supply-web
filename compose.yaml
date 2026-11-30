@@ -30,6 +30,10 @@ services:
             - 'host.docker.internal:host-gateway'
         ports:
             - '7900:7900'
+        environment:
+            SE_SCREEN_WIDTH: 1920
+            SE_SCREEN_HEIGHT: 1080
+            START_XVFB: 'true'
         volumes:
             - '/dev/shm:/dev/shm'
         networks:

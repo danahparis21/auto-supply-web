@@ -1,0 +1,3 @@
+$kind: collection
+description: Tests login failure handling and successful credential authentication.
+order: 3000

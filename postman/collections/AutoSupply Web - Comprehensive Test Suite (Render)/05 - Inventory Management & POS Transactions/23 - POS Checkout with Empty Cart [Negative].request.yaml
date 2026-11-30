@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{base_url}}/transactions/checkout"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+  X-CSRF-TOKEN: "{{csrf_token}}"
+body:
+  type: text
+  content: '{"_token":"{{csrf_token}}","items":[],"customer_payment":1000}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Validation rejects empty cart checkout (Status 422)', function () {
+          pm.response.to.have.status(422);
+      });
+
+      pm.test('Response indicates items field validation error', function () {
+          const json = pm.response.json();
+          pm.expect(json.message).to.be.a('string');
+      });
+    language: text/javascript
+order: 3000

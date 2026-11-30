@@ -1,0 +1,17 @@
+$kind: http-request
+name: 26 - Print / View Generated Invoice Receipt
+url: "{{base_url}}/transactions/invoice/{{last_invoice_id}}"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Receipt contains invoice details and transaction breakdown', function () {
+          const text = pm.response.text();
+          pm.expect(text).to.include('INV-');
+      });
+    language: text/javascript
+order: 6000

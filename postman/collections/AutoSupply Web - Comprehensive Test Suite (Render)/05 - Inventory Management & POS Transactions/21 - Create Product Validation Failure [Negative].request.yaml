@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{base_url}}/inventory"
+method: POST
+headers:
+  Content-Type: application/x-www-form-urlencoded
+  Accept: application/json
+  X-CSRF-TOKEN: "{{csrf_token}}"
+body:
+  type: urlencoded
+  content:
+    _token: "{{csrf_token}}"
+    product_name: ""
+    price: ""
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Validation rejects incomplete product payload (422 or 302)', function () {
+          pm.expect([422, 302]).to.include(pm.response.code);
+      });
+
+      pm.test('Validation error message received', function () {
+          if (pm.response.code === 422) {
+              const json = pm.response.json();
+              pm.expect(json.errors).to.not.be.undefined;
+          } else {
+              pm.expect(pm.response.code).to.equal(302);
+          }
+      });
+    language: text/javascript
+order: 1000

@@ -1,0 +1,14 @@
+name: AutoSupply Web - Render Production
+values:
+  - key: base_url
+    value: 'https://auto-supply-web.onrender.com'
+  - key: admin_username
+    value: jared
+  - key: admin_password
+    value: password
+  - key: csrf_token
+    value: ''
+  - key: last_invoice_id
+    value: '1'
+  - key: test_product_id
+    value: '1'

@@ -296,6 +296,7 @@
 
             <!-- Complete Sale Button -->
             <button
+                id="complete-sale-btn"
                 @click="submitCheckout()"
                 :disabled="cart.length === 0 || paymentAmount < totalAmount || isSubmitting"
                 class="w-full py-3.5 rounded-xl font-extrabold text-sm uppercase tracking-wider transition-all duration-150 flex items-center justify-center cursor-pointer"

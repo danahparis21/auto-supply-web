@@ -1,0 +1,3 @@
+$kind: collection
+description: Verifies session destruction and invalidation of access tokens.
+order: 6000

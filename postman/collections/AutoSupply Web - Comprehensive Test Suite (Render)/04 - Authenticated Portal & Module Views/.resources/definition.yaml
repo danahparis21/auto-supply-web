@@ -1,0 +1,3 @@
+$kind: collection
+description: Verifies all primary application modules load correctly once authenticated.
+order: 4000

@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/transactions"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('POS catalog and cart ticket containers are rendered', function () {
+          const text = pm.response.text();
+          pm.expect(text).to.include('Order');
+      });
+
+      pm.test('POS checkout action is available', function () {
+          const text = pm.response.text();
+          pm.expect(text).to.include('checkout');
+      });
+    language: text/javascript
+order: 4000

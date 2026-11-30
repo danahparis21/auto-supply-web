@@ -1,0 +1,27 @@
+$kind: http-request
+url: "{{base_url}}/login"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Page contains login input fields (email/username & password)', function () {
+          const text = pm.response.text();
+          pm.expect(text).to.include('name="email"');
+          pm.expect(text).to.include('name="password"');
+      });
+
+      pm.test('CSRF token is extracted and stored in environment', function () {
+          const text = pm.response.text();
+          const tokenMatch = text.match(/name="_token"\s+value="([^"]+)"/) || text.match(/name="csrf-token"\s+content="([^"]+)"/);
+          pm.expect(tokenMatch).to.not.be.null;
+          if (tokenMatch) {
+              pm.environment.set('csrf_token', tokenMatch[1]);
+              console.log('CSRF Token successfully captured: ' + tokenMatch[1]);
+          }
+      });
+    language: text/javascript
+order: 3000

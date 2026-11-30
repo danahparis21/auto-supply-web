@@ -1,0 +1,17 @@
+$kind: http-request
+url: "{{base_url}}/inventory?search=Oil"
+method: GET
+queryParams:
+  search: Oil
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Search query returns 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Search term is preserved in the search input field', function () {
+          pm.expect(pm.response.text()).to.include('Oil');
+      });
+    language: text/javascript
+order: 3000

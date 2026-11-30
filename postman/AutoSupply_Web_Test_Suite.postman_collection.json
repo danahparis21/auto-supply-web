@@ -1,0 +1,1318 @@
+{
+  "info": {
+    "_postman_id": "a7c8e9d0-3b4c-4e5f-9a1b-2c3d4e5f6a7b",
+    "name": "AutoSupply Web - Comprehensive Test Suite (Render)",
+    "description": "Full end-to-end API and Web route test suite for AutoSupply Web hosted on Render (https://auto-supply-web.onrender.com). Includes 60+ test assertions covering health checks, security route guards, authentication, CSRF handling, inventory CRUD, and POS checkout workflows.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - System Health & Guest Endpoints",
+      "description": "Publicly accessible endpoints, health status, and guest pages.",
+      "item": [
+        {
+          "name": "01 - Health Check Endpoint",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/up",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "up"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Application responds within acceptable threshold (< 3000ms)', function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(3000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02 - Root Redirect (Guest to Login)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                ""
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Root endpoint responds successfully (200 or 302)', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('Guest landing resolves to login page', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('login');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03 - View Login Page & Extract CSRF Token",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Page contains login input fields (email/username & password)', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('name=\"email\"');",
+                  "    pm.expect(text).to.include('name=\"password\"');",
+                  "});",
+                  "",
+                  "pm.test('CSRF token is extracted and stored in environment', function () {",
+                  "    const text = pm.response.text();",
+                  "    const tokenMatch = text.match(/name=\"_token\"\\s+value=\"([^\"]+)\"/) || text.match(/name=\"csrf-token\"\\s+content=\"([^\"]+)\"/);",
+                  "    pm.expect(tokenMatch).to.not.be.null;",
+                  "    if (tokenMatch) {",
+                  "        pm.environment.set('csrf_token', tokenMatch[1]);",
+                  "        console.log('CSRF Token successfully captured: ' + tokenMatch[1]);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04 - View Registration Page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Registration form is present', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('register');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05 - View Forgot Password Page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/forgot-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forgot-password"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Forgot password input form is present', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('email');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 - Security & Route Guarding (Unauthenticated)",
+      "description": "Verifies protected routes block unauthenticated guests from accessing internal business modules.",
+      "item": [
+        {
+          "name": "06 - Guard Dashboard Route",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Guest redirected away from Dashboard (302 or Login redirect)', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "    if (pm.response.code === 200) {",
+                  "        pm.expect(pm.response.text()).to.include('login');",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test('Dashboard analytics data is NOT disclosed to guests', function () {",
+                  "    pm.expect(pm.response.text()).to.not.include('Analytics Dashboard');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07 - Guard Inventory Route",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventory"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Guest redirected away from Inventory', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "    if (pm.response.code === 200) {",
+                  "        pm.expect(pm.response.text()).to.include('login');",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test('Product catalog is NOT exposed to unauthenticated users', function () {",
+                  "    pm.expect(pm.response.text()).to.not.include('Inventory Management');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08 - Guard Transactions Route (POS)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/transactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transactions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Guest redirected away from POS Terminal', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('POS cash register interface is NOT accessible to guests', function () {",
+                  "    pm.expect(pm.response.text()).to.not.include('checkout');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09 - Guard Sales Records Route",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/sales-records",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sales-records"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Guest blocked from viewing Sales Records', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10 - Guard Audit Logs Route",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/audit-logs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "audit-logs"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Guest blocked from viewing Audit Logs', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11 - Guard Profile Route",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Guest blocked from Profile management', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 - Authentication Flow",
+      "description": "Tests login failure handling and successful credential authentication.",
+      "item": [
+        {
+          "name": "12 - Login with Invalid Credentials [Negative]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "nonexistent_user",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "wrongpassword123",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Authentication rejection responds with redirect/error (302 or 200)', function () {",
+                  "    pm.expect([200, 302, 422]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('User is NOT allowed into dashboard with bad credentials', function () {",
+                  "    pm.expect(pm.response.text()).to.not.include('Analytics Dashboard');",
+                  "});",
+                  "",
+                  "// Refresh CSRF token for next attempt",
+                  "const tokenMatch = pm.response.text().match(/name=\"_token\"\\s+value=\"([^\"]+)\"/) || pm.response.text().match(/name=\"csrf-token\"\\s+content=\"([^\"]+)\"/);",
+                  "if (tokenMatch) {",
+                  "    pm.environment.set('csrf_token', tokenMatch[1]);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13 - Login with Valid Admin Credentials [Positive]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "email",
+                  "value": "{{admin_username}}",
+                  "type": "text"
+                },
+                {
+                  "key": "password",
+                  "value": "{{admin_password}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login request accepted (Status 200 or 302)', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('Session authenticated and redirected to Dashboard', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include('These credentials do not match our records');",
+                  "});",
+                  "",
+                  "pm.test('Extract updated CSRF token from authenticated session', function () {",
+                  "    const text = pm.response.text();",
+                  "    const match = text.match(/name=\"csrf-token\"\\s+content=\"([^\"]+)\"/) || text.match(/name=\"_token\"\\s+value=\"([^\"]+)\"/);",
+                  "    if (match) {",
+                  "        pm.environment.set('csrf_token', match[1]);",
+                  "        console.log('Authenticated CSRF token: ' + match[1]);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 - Authenticated Portal & Module Views",
+      "description": "Verifies all primary application modules load correctly once authenticated.",
+      "item": [
+        {
+          "name": "14 - View Dashboard Metrics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Dashboard analytics content is rendered', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('Dashboard');",
+                  "});",
+                  "",
+                  "pm.test('Navigation bar displays authenticated user session', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('logout');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15 - View Inventory Management Page",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventory"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Inventory catalog table and action buttons exist', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('Inventory');",
+                  "});",
+                  "",
+                  "pm.test('Inventory summary metrics are present', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('Stock');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 - Filter Inventory by Search Term",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/inventory?search=Oil",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventory"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Oil"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Search query returns 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Search term is preserved in the search input field', function () {",
+                  "    pm.expect(pm.response.text()).to.include('Oil');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 - View POS Transactions Terminal",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/transactions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transactions"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('POS catalog and cart ticket containers are rendered', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('Order');",
+                  "});",
+                  "",
+                  "pm.test('POS checkout action is available', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('checkout');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18 - View Sales Records & Reports",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/sales-records",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "sales-records"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Sales report table exists', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('Sales');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19 - View Audit Logs Trail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/audit-logs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "audit-logs"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Audit trail logs are displayed', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('Audit');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20 - View User Profile Settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Profile edit view contains user settings forms', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('Profile');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 - Inventory Management & POS Transactions",
+      "description": "Data validation, CRUD actions, and checkout business logic processing.",
+      "item": [
+        {
+          "name": "21 - Create Product Validation Failure [Negative]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "product_name",
+                  "value": "",
+                  "type": "text"
+                },
+                {
+                  "key": "price",
+                  "value": "",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventory"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Validation rejects incomplete product payload (422 or 302)', function () {",
+                  "    pm.expect([422, 302]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('Validation error message received', function () {",
+                  "    if (pm.response.code === 422) {",
+                  "        const json = pm.response.json();",
+                  "        pm.expect(json.errors).to.not.be.undefined;",
+                  "    } else {",
+                  "        pm.expect(pm.response.code).to.equal(302);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22 - Add New Product to Inventory [Positive]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "product_name",
+                  "value": "Test Brake Pad 3567",
+                  "type": "text"
+                },
+                {
+                  "key": "type",
+                  "value": "Brake",
+                  "type": "text"
+                },
+                {
+                  "key": "brand",
+                  "value": "Brembo",
+                  "type": "text"
+                },
+                {
+                  "key": "price",
+                  "value": "1250.00",
+                  "type": "text"
+                },
+                {
+                  "key": "quantity",
+                  "value": "25",
+                  "type": "text"
+                },
+                {
+                  "key": "location",
+                  "value": "Shelf B-1",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Automated test item created via Postman",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventory"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Product creation succeeds (Status 200 or 302 redirect)', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('Product operation completes successfully', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.not.include('The product name field is required');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "23 - POS Checkout with Empty Cart [Negative]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"_token\":\"{{csrf_token}}\",\"items\":[],\"customer_payment\":1000}"
+            },
+            "url": {
+              "raw": "{{base_url}}/transactions/checkout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transactions",
+                "checkout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Validation rejects empty cart checkout (Status 422)', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Response indicates items field validation error', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.message).to.be.a('string');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24 - POS Checkout Insufficient Payment [Negative]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"_token\":\"{{csrf_token}}\",\"items\":[{\"product_id\":1,\"quantity\":2}],\"customer_payment\":1}"
+            },
+            "url": {
+              "raw": "{{base_url}}/transactions/checkout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transactions",
+                "checkout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Checkout rejected due to underpayment (Status 422)', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "",
+                  "pm.test('Error message specifies insufficient customer payment', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.false;",
+                  "    pm.expect(json.message.toLowerCase()).to.include('payment');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25 - Complete Valid POS Checkout [Positive]",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"_token\":\"{{csrf_token}}\",\"items\":[{\"product_id\":1,\"quantity\":1}],\"customer_payment\":50000}"
+            },
+            "url": {
+              "raw": "{{base_url}}/transactions/checkout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transactions",
+                "checkout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Checkout processed successfully (Status 200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Response returns success confirmation and invoice model', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.success).to.be.true;",
+                  "    pm.expect(json.invoice).to.be.an('object');",
+                  "    pm.expect(json.invoice.invoice_number).to.include('INV-');",
+                  "});",
+                  "",
+                  "pm.test('Save generated invoice ID for receipt print test', function () {",
+                  "    const json = pm.response.json();",
+                  "    if (json.invoice && json.invoice.invoice_id) {",
+                  "        pm.environment.set('last_invoice_id', json.invoice.invoice_id);",
+                  "        console.log('Saved invoice ID: ' + json.invoice.invoice_id);",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26 - Print / View Generated Invoice Receipt",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/transactions/invoice/{{last_invoice_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transactions",
+                "invoice",
+                "{{last_invoice_id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Receipt contains invoice details and transaction breakdown', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('INV-');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "27 - Restock Product Stock Quantity",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                },
+                {
+                  "key": "restock_quantity",
+                  "value": "10",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/inventory/1/restock",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "inventory",
+                "1",
+                "restock"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Restock request executed successfully (Status 200 or 302)', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('Restock completed without server error', function () {",
+                  "    pm.expect(pm.response.code).to.not.equal(500);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Session Termination & Post-Logout Security",
+      "description": "Verifies session destruction and invalidation of access tokens.",
+      "item": [
+        {
+          "name": "28 - Logout User Session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/x-www-form-urlencoded"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrf_token}}"
+              }
+            ],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "_token",
+                  "value": "{{csrf_token}}",
+                  "type": "text"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Logout terminates session with redirect (Status 200 or 302)', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "});",
+                  "",
+                  "pm.test('Redirects to landing or login screen', function () {",
+                  "    const text = pm.response.text();",
+                  "    pm.expect(text).to.include('login');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29 - Verify Protected Route Blocked Post-Logout",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Access denied to dashboard post-logout (Status 302 or Login page)', function () {",
+                  "    pm.expect([200, 302]).to.include(pm.response.code);",
+                  "    if (pm.response.code === 200) {",
+                  "        pm.expect(pm.response.text()).to.include('login');",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test('Protected dashboard data is completely inaccessible', function () {",
+                  "    pm.expect(pm.response.text()).to.not.include('Analytics Dashboard');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

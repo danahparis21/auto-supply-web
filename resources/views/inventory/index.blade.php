@@ -143,7 +143,8 @@
         </form>
 
         <!-- Add Part Button -->
-        <button @click="openAddModal()"
+        <button id="add-part-btn"
+                @click="openAddModal()"
                 class="w-full md:w-auto px-4 py-2.5 rounded-xl text-white font-bold text-xs uppercase tracking-wider transition flex items-center justify-center whitespace-nowrap glowingbutton btn-brand">
             <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
             Add New Part

@@ -1,0 +1,3 @@
+$kind: collection
+description: Verifies protected routes block unauthenticated guests from accessing internal business modules.
+order: 2000

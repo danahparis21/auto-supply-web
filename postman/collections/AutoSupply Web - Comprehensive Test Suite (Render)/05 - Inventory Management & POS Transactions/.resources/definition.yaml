@@ -1,0 +1,3 @@
+$kind: collection
+description: Data validation, CRUD actions, and checkout business logic processing.
+order: 5000

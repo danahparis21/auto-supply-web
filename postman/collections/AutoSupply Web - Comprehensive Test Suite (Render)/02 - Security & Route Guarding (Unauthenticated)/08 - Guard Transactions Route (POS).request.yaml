@@ -1,0 +1,15 @@
+$kind: http-request
+url: "{{base_url}}/transactions"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Guest redirected away from POS Terminal', function () {
+          pm.expect([200, 302]).to.include(pm.response.code);
+      });
+
+      pm.test('POS cash register interface is NOT accessible to guests', function () {
+          pm.expect(pm.response.text()).to.not.include('checkout');
+      });
+    language: text/javascript
+order: 3000

@@ -1,0 +1,24 @@
+$kind: http-request
+url: "{{base_url}}/transactions/checkout"
+method: POST
+headers:
+  Content-Type: application/json
+  Accept: application/json
+  X-CSRF-TOKEN: "{{csrf_token}}"
+body:
+  type: text
+  content: '{"_token":"{{csrf_token}}","items":[{"product_id":1,"quantity":2}],"customer_payment":1}'
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Checkout rejected due to underpayment (Status 422)', function () {
+          pm.response.to.have.status(422);
+      });
+
+      pm.test('Error message specifies insufficient customer payment', function () {
+          const json = pm.response.json();
+          pm.expect(json.success).to.be.false;
+          pm.expect(json.message.toLowerCase()).to.include('payment');
+      });
+    language: text/javascript
+order: 4000

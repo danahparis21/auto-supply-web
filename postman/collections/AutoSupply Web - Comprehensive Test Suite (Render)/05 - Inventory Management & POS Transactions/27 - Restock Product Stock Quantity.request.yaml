@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{base_url}}/inventory/1/restock"
+method: POST
+headers:
+  Content-Type: application/x-www-form-urlencoded
+  X-CSRF-TOKEN: "{{csrf_token}}"
+body:
+  type: urlencoded
+  content:
+    _token: "{{csrf_token}}"
+    restock_quantity: "10"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Restock request executed successfully (Status 200 or 302)', function () {
+          pm.expect([200, 302]).to.include(pm.response.code);
+      });
+
+      pm.test('Restock completed without server error', function () {
+          pm.expect(pm.response.code).to.not.equal(500);
+      });
+    language: text/javascript
+order: 7000

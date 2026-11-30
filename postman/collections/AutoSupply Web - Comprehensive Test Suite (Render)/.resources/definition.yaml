@@ -1,0 +1,2 @@
+$kind: collection
+description: Full end-to-end API and Web route test suite for AutoSupply Web hosted on Render (https://auto-supply-web.onrender.com). Includes 60+ test assertions covering health checks, security route guards, authentication, CSRF handling, inventory CRUD, and POS checkout workflows.

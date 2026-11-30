@@ -1,0 +1,23 @@
+$kind: http-request
+url: "{{base_url}}/logout"
+method: POST
+headers:
+  Content-Type: application/x-www-form-urlencoded
+  X-CSRF-TOKEN: "{{csrf_token}}"
+body:
+  type: urlencoded
+  content:
+    _token: "{{csrf_token}}"
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Logout terminates session with redirect (Status 200 or 302)', function () {
+          pm.expect([200, 302]).to.include(pm.response.code);
+      });
+
+      pm.test('Redirects to landing or login screen', function () {
+          const text = pm.response.text();
+          pm.expect(text).to.include('login');
+      });
+    language: text/javascript
+order: 1000

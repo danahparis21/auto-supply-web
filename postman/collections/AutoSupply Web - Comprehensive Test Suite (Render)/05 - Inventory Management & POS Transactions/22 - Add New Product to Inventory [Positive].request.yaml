@@ -1,0 +1,30 @@
+$kind: http-request
+url: "{{base_url}}/inventory"
+method: POST
+headers:
+  Content-Type: application/x-www-form-urlencoded
+  X-CSRF-TOKEN: "{{csrf_token}}"
+body:
+  type: urlencoded
+  content:
+    _token: "{{csrf_token}}"
+    product_name: Test Brake Pad 3567
+    type: Brake
+    brand: Brembo
+    price: "1250.00"
+    quantity: "25"
+    location: Shelf B-1
+    description: Automated test item created via Postman
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Product creation succeeds (Status 200 or 302 redirect)', function () {
+          pm.expect([200, 302]).to.include(pm.response.code);
+      });
+
+      pm.test('Product operation completes successfully', function () {
+          const text = pm.response.text();
+          pm.expect(text).to.not.include('The product name field is required');
+      });
+    language: text/javascript
+order: 2000

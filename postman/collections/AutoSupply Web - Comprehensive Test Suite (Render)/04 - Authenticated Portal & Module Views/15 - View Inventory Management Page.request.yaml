@@ -1,0 +1,21 @@
+$kind: http-request
+url: "{{base_url}}/inventory"
+method: GET
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('Status code is 200 OK', function () {
+          pm.response.to.have.status(200);
+      });
+
+      pm.test('Inventory catalog table and action buttons exist', function () {
+          const text = pm.response.text();
+          pm.expect(text).to.include('Inventory');
+      });
+
+      pm.test('Inventory summary metrics are present', function () {
+          const text = pm.response.text();
+          pm.expect(text).to.include('Stock');
+      });
+    language: text/javascript
+order: 2000
